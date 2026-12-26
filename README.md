@@ -29,6 +29,28 @@ REASON (optional): USER_NOT_FOUND or INVALID_PASSWORD
 | Off-hours login | Success before 08:00 or from 18:00 | ALERT |
 | New source IP | Success from an IP not seen before for that account | ALERT |
 
+## Example detection output
+| Detection | Severity | Risk |
+|---|---|---|
+| Brute force | HIGH | Suspicious |
+| Password spraying | HIGH | Suspicious |
+| Success after failures | CRITICAL | High risk |
+| Off-hours login | MEDIUM | Requires review |
+
+## Testing
+Run the automated test suite:
+
+    npm test
+
+Tests cover:
+- Authentication attack detection
+- Detection time windows
+- Out-of-order log records
+- Invalid log entries
+- IP address classification
+- Risk scoring
+- Detection integration
+
 ## Why I chose these settings
 One failed login is often just a typing mistake, so the tool
 waits for 3 failures. Attackers often try many times quickly,
