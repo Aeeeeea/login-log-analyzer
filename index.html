@@ -38,6 +38,9 @@ tr.ALERT td:first-child{box-shadow:inset 4px 0 var(--amber);color:var(--amber);f
 .investigation{margin-top:16px;background:var(--bg)}.investigation-section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .priority{color:var(--red);font-weight:600}.warning{color:var(--amber)}#status{min-height:1.4em;margin:0}
 @media(max-width:700px){.metrics{grid-template-columns:repeat(2,1fr)}.analytics-grid{grid-template-columns:1fr}}
+.more{margin-top:16px}.more>summary{cursor:pointer;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:12px}
+table:has(#out){min-width:620px}
+table:has(#out) tr>:nth-child(3):not([colspan]),table:has(#out) tr>:nth-child(8){display:none}
 </style>
 </head>
 
@@ -100,34 +103,7 @@ tr.ALERT td:first-child{box-shadow:inset 4px 0 var(--amber);color:var(--amber);f
 
   </section>
 
-    <!-- SOC DASHBOARD ANALYTICS -->
-
-  <section class="analytics-grid">
-
-    <div class="analytics-card">
-      <h3>Severity Distribution</h3>
-      <div id="severity-chart">
-        <p class="chart-empty">Load logs to view analytics.</p>
-      </div>
-    </div>
-
-    <div class="analytics-card">
-      <h3>Attack Type Breakdown</h3>
-      <div id="attack-chart">
-        <p class="chart-empty">Load logs to view analytics.</p>
-      </div>
-    </div>
-
-    <div class="analytics-card" style="grid-column: 1 / -1">
-      <h3>Incident Activity</h3>
-      <div id="timeline-chart">
-        <p class="chart-empty">Load logs to view analytics.</p>
-      </div>
-    </div>
-
-  </section>
-
-  <section class="panel">
+    <section class="panel">
 
     <h2>Detection results</h2>
 
@@ -176,7 +152,39 @@ tr.ALERT td:first-child{box-shadow:inset 4px 0 var(--amber);color:var(--amber);f
 
   </section>
 
-    <!-- INCIDENT MANAGEMENT -->
+    <details class="more">
+<summary>Charts</summary>
+<!-- SOC DASHBOARD ANALYTICS -->
+
+  <section class="analytics-grid">
+
+    <div class="analytics-card">
+      <h3>Severity Distribution</h3>
+      <div id="severity-chart">
+        <p class="chart-empty">Load logs to view analytics.</p>
+      </div>
+    </div>
+
+    <div class="analytics-card">
+      <h3>Attack Type Breakdown</h3>
+      <div id="attack-chart">
+        <p class="chart-empty">Load logs to view analytics.</p>
+      </div>
+    </div>
+
+    <div class="analytics-card" style="grid-column: 1 / -1">
+      <h3>Incident Activity</h3>
+      <div id="timeline-chart">
+        <p class="chart-empty">Load logs to view analytics.</p>
+      </div>
+    </div>
+
+  </section>
+
+  </details>
+<details class="more">
+<summary>Incident management and invalid lines</summary>
+<!-- INCIDENT MANAGEMENT -->
 
   <section class="panel" style="margin-top:18px">
 
@@ -273,7 +281,8 @@ tr.ALERT td:first-child{box-shadow:inset 4px 0 var(--amber);color:var(--amber);f
 
   </section>
 
-  <!-- JAVASCRIPT MODULES -->
+  </details>
+<!-- JAVASCRIPT MODULES -->
 
   <script src="riskScoring.js"></script>
   <script src="detector.js"></script>
@@ -416,7 +425,7 @@ function exportIncidentReport() {
   };
 
   const report = [
-    "LOGIN LOG ANALYZER - INCIDENT REPORT",
+    "LOG DETECTIVE - INCIDENT REPORT",
     "================================",
     "",
     `Generated: ${new Date().toLocaleString()}`,
@@ -965,9 +974,9 @@ function renderAnalytics(alerts) {
       status.className = "muted";
     }
 
-    fileInput.addEventListener("click", () => {
-      fileInput.value = "";
-    });
+    // FILE UPLOAD
+
+    fileInput.addEventListener("click", () => { fileInput.value = ""; });
 
     fileInput.addEventListener("change", async (event) => {
 
@@ -1007,7 +1016,8 @@ function renderAnalytics(alerts) {
         "09:05 203.0.113.20 LOGIN_FAIL admin INVALID_PASSWORD",
         "09:06 203.0.113.20 LOGIN_OK admin"
       ];
-    fileInput.value = "";
+
+      fileInput.value = "";
       render(sampleLogs, "built-in sample logs");
 
     });
