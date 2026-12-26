@@ -1,132 +1,43 @@
-# Log Detective 2.0
+# Login Log Analyzer
 
-A beginner-friendly authentication log analyzer built with Node.js and vanilla JavaScript. It demonstrates foundational SOC analyst workflows: parsing authentication events, identifying suspicious patterns, classifying IP address scope, and reporting malformed records.
+Finds suspicious activity in authentication logs.
+Runs in the terminal or the browser, with no dependencies.
 
-**No dependencies required.** The browser interface analyzes selected files locally; it does not upload log contents to a server.
-
-## Features
-
-- Brute-force detection: configurable number of failed logins for one account from one IP within a time window.
-- Password-spraying detection: one IP attempting multiple distinct usernames within a time window.
-- Suspicious success detection: a successful login after the configured number of recent failures for the same account and IP.
-- Private IPv4 classification for RFC1918 ranges (`10/8`, `172.16/12`, `192.168/16`).
-- Input validation and malformed-line reporting.
-- Command-line and browser interfaces.
-- Automated tests using Node.js's built-in test runner.
-
-## Requirements
-
-- Node.js 18 or newer (Node.js 20+ recommended)
-- A modern browser for the web interface
-
-## Quick start
-
-```bash
-git clone https://github.com/YOUR-USERNAME/log-detective.git
-cd log-detective
-npm test
-npm start
-```
-
-Analyze a different file:
-
-```bash
-node index.js path/to/authentication.log
-```
-
-## Browser interface
-
-Open `index.html` in a browser. Upload a `.txt` or `.log` file, or serve the folder locally if you want to use **Load sample logs**:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
+## Run
+    npm start
+    npm test
+Or open `index.html` in a browser.
 
 ## Log format
+    HH:MM IP EVENT USER [REASON]
+EVENT: LOGIN_OK or LOGIN_FAIL
+REASON (optional): USER_NOT_FOUND or INVALID_PASSWORD
 
-One event per line:
-
-```text
-HH:MM IP_ADDRESS EVENT USERNAME
-```
-
-Supported events are `LOGIN_OK` and `LOGIN_FAIL`.
-
-Example:
-
-```text
-09:02 203.0.113.45 LOGIN_FAIL admin
-09:03 203.0.113.45 LOGIN_FAIL admin
-09:04 203.0.113.45 LOGIN_FAIL admin
-09:05 203.0.113.45 LOGIN_OK admin
-```
-
-## Detection logic
-
-Default settings:
-
-| Detection | Default condition | Severity |
+## Detection rules
+| Rule | Condition | Level |
 |---|---|---|
-| Brute force | 3 failed attempts for the same username and IP within 5 minutes | ALERT |
-| Password spraying | 3 distinct usernames receiving failed attempts from one IP within 5 minutes | ALERT |
-| Success after failures | Successful login after at least 3 recent failures for the same username and IP within 5 minutes | CRITICAL |
+| Brute force | 3 failures, same user and IP, within 5 min | ALERT |
+| Password spraying | 1 IP, 3 usernames, within 5 min | ALERT |
+| Distributed brute force | 3 IPs, 1 account, within 5 min | ALERT |
+| Account enumeration | 1 IP, 3 unknown usernames, within 5 min | ALERT |
+| Privileged account attack | 3 failures on an admin account from 1 IP | ALERT |
+| Success after failures | Login succeeds after 3 recent failures | CRITICAL |
+| Off-hours login | Success before 08:00 or from 18:00 | ALERT |
+| New source IP | Success from an IP not seen before for that account | ALERT |
 
-The detection engine can be configured in code:
+## Why I chose these settings
+One failed login is often just a typing mistake, so the tool
+waits for 3 failures. Attackers often try many times quickly,
+so it only counts failures within 5 minutes. Very slow attackers can still avoid it.
 
-```js
-const result = analyze(lines, {
-  windowMinutes: 10,
-  bruteForceThreshold: 5,
-  passwordSprayThreshold: 4
-});
-```
+## A bug I found and fixed
+If the same IP address attacked an account again hours later,
+no new alert appeared. I wrote a test that failed (1 alert
+instead of 2). I fixed it so repeat alerts are only hidden
+within the 5-minute window.
 
-## Example investigation workflow
-
-1. Load the authentication log.
-2. Review CRITICAL events first.
-3. Review ALERT events and identify the source IP and targeted account(s).
-4. Check whether the IP is private or public.
-5. Validate the event against other evidence before concluding that an incident occurred.
-
-## Project structure
-
-```text
-log-detective/
-├── detector.js
-├── index.js
-├── index.html
-├── logs.txt
-├── package.json
-├── README.md
-└── test/
-    └── detector.test.js
-```
-
-## Limitations and responsible use
-
-- The sample logs use documentation/example IP ranges and fictional usernames; they are not real incident evidence.
-- The input format contains time but no date or timezone. Midnight rollover and events spanning multiple dates are not correlated.
-- The tool analyzes only the supplied authentication events. It does not enrich IPs, query threat-intelligence feeds, or inspect endpoint/network telemetry.
-- A detection is an investigative lead, not proof of compromise. False positives are possible.
-- This is an educational portfolio project, not a production SIEM or incident-response platform.
-- Only analyze logs you are authorized to access.
-
-## Skills demonstrated
-
-JavaScript, Node.js, log parsing, input validation, sliding time windows, authentication monitoring, brute-force detection, password-spraying detection, IP address classification, automated testing, CLI tooling, and browser-based data handling.
-
-## Roadmap
-
-- [ ] Support date + timezone in log records.
-- [ ] Add JSON log input.
-- [ ] Add exportable investigation reports.
-- [ ] Add severity filters and alert search.
-- [ ] Add unit tests for midnight rollover and out-of-order events.
-- [ ] Add MITRE ATT&CK technique references to detection descriptions.
-
-## License
-
-MIT
+## Limitations
+- Logs have no date or timezone, so midnight is not handled.
+- A long attack can raise the same alert again.
+- Risk scores are fixed values I have not calibrated on real data.
+- This is a learning project, not a production SIEM.

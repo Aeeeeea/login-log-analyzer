@@ -1,5 +1,5 @@
 {
-  "name": "log-detective",
+  "name": "login-log-analyzer",
   "version": "2.0.0",
   "description": "A local authentication log analyzer for cybersecurity learning and SOC detection practice.",
   "main": "detector.js",

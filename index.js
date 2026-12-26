@@ -14,7 +14,7 @@ if (!fs.existsSync(filePath)) {
 const lines = fs.readFileSync(filePath, "utf8").split(/\r?\n/);
 const result = analyze(lines);
 
-console.log("\n🔍 LOG DETECTIVE — SECURITY ANALYSIS");
+console.log("\n🔍 LOGIN LOG ANALYZER — SECURITY ANALYSIS");
 console.log("====================================");
 console.log(`File: ${path.basename(filePath)}`);
 console.log(`Lines analyzed: ${result.stats.totalLines}`);
