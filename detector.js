@@ -3,6 +3,8 @@ const applyRiskScoring =
     ? require("./riskScoring").scoreAlerts
     : globalThis.LogDetectiveRiskScoring.scoreAlerts;
 const DEFAULTS = {
+  slowWindowMinutes: 60,
+  slowThreshold: 5,
   windowMinutes: 5,
   workingHoursStart: 8,
   workingHoursEnd: 18,
@@ -18,9 +20,18 @@ const DEFAULTS = {
   ],
   privilegedAccountThreshold: 3,
 };
+function fromSshLine(line) {
+  const match = line.match(/^.*?(\d{2}:\d{2}):\d{2}\S*\s+\S+\s+sshd(?:-session)?\[\d+\]:\s+(Failed|Accepted) (?:password|publickey) for (invalid user )?(\S+) from (\S+) port \d+ ssh2(?::.*)?$/);
+  if (!match) return null;
+
+  const [, time, status, unknown, user, ip] = match;
+  const event = status === "Accepted" ? "LOGIN_OK" : "LOGIN_FAIL";
+  return `${time} ${ip} ${event} ${user}${unknown ? " USER_NOT_FOUND" : ""}`;
+}
 
 function parseLogLine(line, lineNumber = 0) {
-  const trimmed = String(line ?? "").trim();
+  const raw = String(line ?? "").trim();
+  const trimmed = fromSshLine(raw) || raw;
   if (!trimmed) return { ignored: true };
 
   const match = trimmed.match(/^(\d{2}):(\d{2})\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(LOGIN_OK|LOGIN_FAIL)\s+([A-Za-z0-9._@-]+)(?:\s+(USER_NOT_FOUND|INVALID_PASSWORD))?$/);
@@ -70,6 +81,7 @@ function analyze(lines, options = {}) {
   const failuresByIp = new Map();
   const failuresByTargetAccount = new Map();
   const lastAlert = new Map();
+  const slowFailures = new Map();
   const unknownUsersByIp = new Map();
   const addAlert = (alert, dedupeKey) => {
     const [hour, minute] = alert.time.split(":").map(Number);
@@ -170,6 +182,22 @@ function analyze(lines, options = {}) {
         .filter((attempt) => record.minutes >= attempt && record.minutes - attempt <= config.windowMinutes);
       accountAttempts.push(record.minutes);
       failuresByAccount.set(accountKey, accountAttempts);
+            const slow = (slowFailures.get(accountKey) || [])
+        .filter((time) => record.minutes - time <= config.slowWindowMinutes);
+      slow.push(record.minutes);
+      slowFailures.set(accountKey, slow);
+
+      if (slow.length === config.slowThreshold &&
+          accountAttempts.length < config.bruteForceThreshold) {
+        addAlert({
+          level: "ALERT",
+          type: "low-and-slow",
+          time: record.time,
+          ip: record.ip,
+          user: record.user,
+          message: `${slow.length} failed logins for ${record.user} from ${record.ip} spread over ${config.slowWindowMinutes} minutes`,
+        }, `low-and-slow|${accountKey}`);
+      }
 
       if (accountAttempts.length === config.bruteForceThreshold) {
         addAlert({
@@ -294,6 +322,7 @@ function analyze(lines, options = {}) {
       }
 
       failuresByAccount.set(accountKey, []);
+        slowFailures.set(accountKey, []);
     }
   });
 

@@ -516,3 +516,14 @@ test("detects brute force when log lines are out of order", () => {
   ]);
   assert.ok(result.alerts.some((a) => a.type === "brute-force"));
 });
+test("detects a low and slow attack", () => {
+  const result = analyze(["09:00", "09:10", "09:20", "09:30", "09:40"]
+    .map((t) => `${t} 203.0.113.10 LOGIN_FAIL alex`));
+  assert.ok(result.alerts.some((a) => a.type === "low-and-slow"));
+});
+test("reads Linux SSH log lines", () => {
+  const line = (m) => `Dec 27 09:0${m}:11 server sshd[1234]: Failed password for admin from 203.0.113.45 port 51122 ssh2`;
+  const result = analyze([0, 1, 2].map(line));
+  assert.equal(result.invalidLines.length, 0);
+  assert.ok(result.alerts.some((a) => a.type === "brute-force"));
+});
