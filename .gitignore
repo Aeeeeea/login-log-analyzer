@@ -1,0 +1,21 @@
+node_modules/
+.DS_Store
+*.log
+.env
+
+# Local backup files
+*.backup.*
+*.pre-*.js
+
+# Environment files
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+*.backup

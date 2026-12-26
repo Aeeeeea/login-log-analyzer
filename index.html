@@ -1,0 +1,1248 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local browser-based authentication log analyzer for cybersecurity learning.">
+
+  <title>Log Detective | Security Log Analyzer</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, system-ui, sans-serif;
+      background: #0b1020;
+      color: #e7ecf5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 18px 60px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+    }
+
+    .muted {
+      color: #9aa8bd;
+    }
+
+    .panel, .metric {
+      background: #141d30;
+      border: 1px solid #26334c;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .upload {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    input[type=file] {
+      max-width: 100%;
+    }
+
+    button {
+      background: #3b82f6;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    button.secondary {
+      background: #293750;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 3px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 1.8rem;
+      margin-top: 6px;
+    }
+
+    .metric span {
+      color: #9aa8bd;
+      font-size: .9rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 850px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #26334c;
+    }
+
+    th {
+      color: #9aa8bd;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .CRITICAL {
+      color: #fca5a5;
+    }
+
+    .ALERT {
+      color: #fcd34d;
+    }
+
+    #status {
+      margin-top: 12px;
+      min-height: 1.4em;
+    }
+
+    .warning {
+      color: #fcd34d;
+    }
+
+    #out tr[data-alert-index] {
+      cursor: pointer;
+    }
+
+    #out tr[data-alert-index]:hover {
+      background: #1e293b;
+    }
+
+    #out tr.selected {
+      background: #243650;
+      outline: 1px solid #3b82f6;
+    }
+
+    .investigation {
+      margin-top: 22px;
+      padding: 20px;
+      background: #151c2c;
+      border: 1px solid #29364d;
+      border-radius: 12px;
+    }
+
+    .investigation h2 {
+      margin-top: 0;
+      color: #e2e8f0;
+    }
+
+    .investigation h3 {
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+
+    .investigation p,
+    .investigation li {
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    .investigation ul {
+      padding-left: 22px;
+    }
+
+    .priority {
+      font-weight: bold;
+      color: #fca5a5;
+    }
+
+    .investigation-section {
+      margin-top: 20px;
+      border-top: 1px solid #29364d;
+      padding-top: 12px;
+    }
+    /* SOC DASHBOARD ANALYTICS */
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.analytics-card {
+  background: #141d30;
+  border: 1px solid #26334c;
+  border-radius: 14px;
+  padding: 18px;
+  min-width: 0;
+}
+
+.analytics-card h3 {
+  margin-top: 0;
+  color: #e2e8f0;
+}
+
+.chart-row {
+  margin: 16px 0;
+}
+
+.chart-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: .9rem;
+}
+
+.chart-track {
+  height: 12px;
+  background: #26334c;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.chart-bar {
+  height: 100%;
+  width: 0;
+  border-radius: 10px;
+  transition: width .3s ease;
+}
+
+.chart-bar.critical {
+  background: #ef4444;
+}
+
+.chart-bar.alert {
+  background: #eab308;
+}
+
+.chart-bar.other {
+  background: #3b82f6;
+}
+
+.chart-bar.attack {
+  background: #8b5cf6;
+}
+
+.chart-empty {
+  color: #9aa8bd;
+  font-size: .9rem;
+  padding: 12px 0;
+}
+
+@media (max-width: 700px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+    @media (max-width: 700px) {
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      body {
+        padding-top: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>🔍 Log Detective</h1>
+    <p class="muted">
+      A local authentication-log analyzer for practicing SOC investigation
+      and basic threat detection.
+    </p>
+  </header>
+
+  <!-- FILE UPLOAD -->
+
+  <section class="panel">
+    <div class="upload">
+      <label for="file">
+        <strong>Select a .txt or .log file</strong>
+      </label>
+
+      <input type="file" id="file" accept=".txt,.log">
+
+      <button class="secondary" id="sample">
+        Load sample logs
+      </button>
+    </div>
+
+    <p class="muted">
+      Privacy: analysis runs in this browser.
+      The selected log file is not sent to a server.
+    </p>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- SUMMARY METRICS -->
+
+  <section class="metrics" aria-label="Analysis summary">
+
+    <div class="metric">
+      <span>Lines analyzed</span>
+      <strong id="total">0</strong>
+    </div>
+
+    <div class="metric">
+      <span>Alerts</span>
+      <strong id="alerts">0</strong>
+    </div>
+
+    <div class="metric">
+      <span>Critical</span>
+      <strong id="critical">0</strong>
+    </div>
+
+    <div class="metric">
+      <span>Invalid lines</span>
+      <strong id="invalid">0</strong>
+    </div>
+
+  </section>
+
+    <!-- SOC DASHBOARD ANALYTICS -->
+
+  <section class="analytics-grid">
+
+    <div class="analytics-card">
+      <h3>Severity Distribution</h3>
+      <div id="severity-chart">
+        <p class="chart-empty">Load logs to view analytics.</p>
+      </div>
+    </div>
+
+    <div class="analytics-card">
+      <h3>Attack Type Breakdown</h3>
+      <div id="attack-chart">
+        <p class="chart-empty">Load logs to view analytics.</p>
+      </div>
+    </div>
+
+    <div class="analytics-card" style="grid-column: 1 / -1">
+      <h3>Incident Activity</h3>
+      <div id="timeline-chart">
+        <p class="chart-empty">Load logs to view analytics.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="panel">
+
+    <h2>Detection results</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Risk level</th>
+            <th>Risk score</th>
+            <th>Time</th>
+            <th>Detection</th>
+            <th>Account</th>
+            <th>Source IP</th>
+            <th>IP scope</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+
+        <tbody id="out">
+          <tr>
+            <td colspan="9" class="muted">
+              Upload a log file or load the sample to begin.
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+    </div>
+
+<section class="investigation">
+
+  <h2>Incident Investigation</h2>
+
+  <button id="export-report" disabled>
+    Export Incident Report
+  </button>
+
+  <div id="investigation-content">
+        <p>
+          Select an alert from the results table to investigate it.
+        </p>
+      </div>
+
+    </section>
+
+  </section>
+
+    <!-- INCIDENT MANAGEMENT -->
+
+  <section class="panel" style="margin-top:18px">
+
+    <h2>Incident Management</h2>
+
+    <div class="metrics">
+
+      <div class="metric">
+        <span>Total incidents</span>
+        <strong id="incident-total">0</strong>
+      </div>
+
+      <div class="metric">
+        <span>Open</span>
+        <strong id="incident-open">0</strong>
+      </div>
+
+      <div class="metric">
+        <span>Investigating</span>
+        <strong id="incident-investigating">0</strong>
+      </div>
+
+      <div class="metric">
+        <span>Resolved</span>
+        <strong id="incident-resolved">0</strong>
+      </div>
+
+    </div>
+
+    <div class="upload">
+
+      <label for="severity-filter">
+        Filter by severity:
+      </label>
+
+      <select id="severity-filter">
+        <option value="all">All severities</option>
+        <option value="CRITICAL">Critical</option>
+        <option value="ALERT">Alert</option>
+      </select>
+
+      <label for="status-filter">
+        Filter by status:
+      </label>
+
+      <select id="status-filter">
+        <option value="all">All statuses</option>
+        <option value="Open">Open</option>
+        <option value="Investigating">Investigating</option>
+        <option value="Resolved">Resolved</option>
+      </select>
+
+    </div>
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Detection</th>
+            <th>Severity</th>
+            <th>Risk score</th>
+            <th>Account</th>
+            <th>Source IP</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="incident-list">
+
+          <tr>
+            <td colspan="7" class="muted">
+              No incidents recorded yet.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <section class="panel" style="margin-top:18px">
+
+    <h2>Malformed entries</h2>
+
+    <ul id="errors" class="muted">
+      <li>None</li>
+    </ul>
+
+  </section>
+
+  <!-- JAVASCRIPT MODULES -->
+
+  <script src="riskScoring.js"></script>
+  <script src="detector.js"></script>
+
+  <script>
+
+    const fileInput = document.getElementById("file");
+    const status = document.getElementById("status");
+
+    const investigationContent =
+      document.getElementById("investigation-content");
+
+    // RECOMMENDATIONS FOR EACH DETECTION TYPE
+
+    const investigationGuides = {
+
+      "brute-force": {
+        summary: "Repeated failed login attempts against one account.",
+        priority: "Medium to High",
+        actions: [
+          "Review authentication logs for the targeted account.",
+          "Check whether the source IP has attempted other accounts.",
+          "Look for a successful login following the failed attempts.",
+          "Follow organizational procedures for account protection."
+        ]
+      },
+
+      "account-enumeration": {
+        summary: "An IP address attempted to identify valid usernames.",
+        priority: "Medium",
+        actions: [
+          "Review the usernames targeted by the source IP.",
+          "Check whether the same IP continues probing other accounts.",
+          "Look for subsequent brute-force or password-spraying activity.",
+          "Review authentication error messages for information disclosure."
+        ]
+      },
+
+      "password-spraying": {
+        summary: "One source IP attempted authentication against multiple accounts.",
+        priority: "High",
+        actions: [
+          "Identify all accounts targeted by the source IP.",
+          "Check whether the attempts use similar timing or patterns.",
+          "Review successful logins involving the targeted accounts.",
+          "Escalate according to the organization's incident response policy."
+        ]
+      },
+
+      "distributed-brute-force": {
+        summary: "Multiple source IP addresses targeted the same account.",
+        priority: "High",
+        actions: [
+          "Identify all source IP addresses involved.",
+          "Check whether attempts share a common time pattern.",
+          "Review the targeted account for successful authentication.",
+          "Investigate whether the activity is part of a coordinated attack."
+        ]
+      },
+
+      "privileged-account-attack": {
+        summary: "Repeated authentication failures targeted a privileged account.",
+        priority: "High",
+        actions: [
+          "Identify the privileges associated with the targeted account.",
+          "Review authentication history for the account.",
+          "Check for successful login attempts after the failures.",
+          "Escalate to the security team for privileged-account review."
+        ]
+      },
+
+      "success-after-failures": {
+        summary: "A successful login occurred after repeated failed authentication attempts.",
+        priority: "Critical",
+        actions: [
+          "Immediately review the successful authentication event.",
+          "Verify whether the login was performed by the legitimate account owner.",
+          "Investigate the source IP and related authentication activity.",
+          "Review subsequent account activity for suspicious behavior.",
+          "Escalate according to the organization's incident response procedure."
+        ]
+      },
+        "off-hours-login": {
+    priority: "Medium",
+    summary:
+      "A successful authentication occurred outside configured working hours.",
+    actions: [
+      "Verify whether the user had a legitimate reason to access the system outside working hours.",
+      "Check whether the login source IP and device are familiar to the user.",
+      "Review recent authentication activity for the account.",
+      "Check for unusual access to sensitive systems or data.",
+      "Escalate if the activity is unexpected or accompanied by other suspicious indicators."
+    ]
+  },
+    "new-source-ip-login": {
+    priority: "Medium",
+    summary:
+      "A successful login originated from a source IP not previously observed for this account in the analyzed logs.",
+    actions: [
+      "Verify whether the user recognizes the source IP and login activity.",
+      "Check the IP's reputation and geographic context using approved threat intelligence sources.",
+      "Review authentication logs for suspicious activity before and after the login.",
+      "Check whether the account accessed sensitive systems or data.",
+      "Escalate if the login is unauthorized or accompanied by other suspicious indicators."
+    ]
+  },
+};
+
+    // HELPER: CREATE TEXT SAFELY
+
+    function addText(parent, tag, text) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    let selectedIncident = null;
+
+document
+  .getElementById("export-report")
+  .addEventListener("click", exportIncidentReport);
+
+function exportIncidentReport() {
+  if (!selectedIncident) {
+    return;
+  }
+
+  const alert = selectedIncident;
+
+  const guide = investigationGuides[alert.type] || {
+    summary: "Suspicious authentication activity was detected.",
+    priority: "Review required",
+    actions: [
+      "Review the original authentication logs.",
+      "Investigate the source IP and affected account.",
+      "Check for related suspicious authentication activity.",
+      "Escalate if additional evidence indicates compromise."
+    ]
+  };
+
+  const report = [
+    "LOG DETECTIVE - INCIDENT REPORT",
+    "================================",
+    "",
+    `Generated: ${new Date().toLocaleString()}`,
+    "",
+    "INCIDENT SUMMARY",
+    "----------------",
+    guide.summary,
+    "",
+    `Investigation Priority: ${guide.priority}`,
+    "",
+    "DETECTION EVIDENCE",
+    "------------------",
+    `Detection: ${alert.type}`,
+    `Severity: ${alert.level}`,
+    `Risk Level: ${alert.riskLevel}`,
+    `Risk Score: ${alert.riskScore}/100`,
+    `Time: ${alert.time}`,
+    `Account: ${alert.user || "Multiple accounts"}`,
+    `Source IP: ${alert.ip || "Multiple IP addresses"}`,
+    `Description: ${alert.message}`,
+    "",
+    "RISK FACTORS",
+    "------------",
+    ...(alert.riskFactors || []).map(
+      (factor) => `- ${factor}`
+    ),
+    "",
+    "RECOMMENDED SOC ANALYST ACTIONS",
+    "-------------------------------",
+    ...guide.actions.map(
+      (action, index) => `${index + 1}. ${action}`
+    ),
+    "",
+    "DISCLAIMER",
+    "----------",
+    "This report contains automated detection results and investigation recommendations.",
+    "These findings do not independently confirm a successful compromise."
+  ].join("\n");
+
+  const blob = new Blob([report], {
+    type: "text/plain;charset=utf-8"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `incident-report-${alert.type}-${alert.time.replace(/:/g, "-")}.txt`;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+}
+    function showInvestigation(alert) {
+
+    selectedIncident = alert;
+
+    document.getElementById("export-report").disabled = false;
+
+    investigationContent.replaceChildren();
+
+      const guide = investigationGuides[alert.type] || {
+        summary: "Suspicious authentication activity was detected.",
+        priority: "Review required",
+        actions: [
+          "Review the original authentication logs.",
+          "Investigate the source IP and affected account.",
+          "Check for related suspicious authentication activity.",
+          "Escalate if additional evidence indicates compromise."
+        ]
+      };
+
+      addText(
+        investigationContent,
+        "h3",
+        "Incident summary"
+      );
+
+      addText(
+        investigationContent,
+        "p",
+        guide.summary
+      );
+
+      addText(
+        investigationContent,
+        "h3",
+        "Investigation priority"
+      );
+
+      const priority = addText(
+        investigationContent,
+        "p",
+        guide.priority
+      );
+
+      priority.className = "priority";
+
+      const evidenceSection = document.createElement("div");
+      evidenceSection.className = "investigation-section";
+
+      addText(evidenceSection, "h3", "Detection evidence");
+
+      const evidence = document.createElement("ul");
+
+      const evidenceItems = [
+        `Detection: ${alert.type}`,
+        `Severity: ${alert.level}`,
+        `Risk level: ${alert.riskLevel}`,
+        `Risk score: ${alert.riskScore}/100`,
+        `Time: ${alert.time}`,
+        `Account: ${alert.user || "Multiple accounts"}`,
+        `Source IP: ${alert.ip || "Multiple IP addresses"}`,
+        `Description: ${alert.message}`
+      ];
+
+      for (const item of evidenceItems) {
+        addText(evidence, "li", item);
+      }
+
+      evidenceSection.appendChild(evidence);
+      investigationContent.appendChild(evidenceSection);
+
+      const factorsSection = document.createElement("div");
+      factorsSection.className = "investigation-section";
+
+      addText(factorsSection, "h3", "Why was this flagged?");
+
+      const factors = document.createElement("ul");
+
+      for (const factor of alert.riskFactors || []) {
+        addText(factors, "li", factor);
+      }
+
+      factorsSection.appendChild(factors);
+      investigationContent.appendChild(factorsSection);
+
+      const actionsSection = document.createElement("div");
+      actionsSection.className = "investigation-section";
+
+      addText(
+        actionsSection,
+        "h3",
+        "Recommended SOC analyst actions"
+      );
+
+      const actions = document.createElement("ol");
+
+      for (const action of guide.actions) {
+        addText(actions, "li", action);
+      }
+
+      actionsSection.appendChild(actions);
+      investigationContent.appendChild(actionsSection);
+
+      const disclaimer = addText(
+        investigationContent,
+        "p",
+        "Note: These are investigation recommendations based on detected log patterns. They do not independently confirm a successful compromise."
+      );
+
+      disclaimer.className = "muted";
+    }
+
+// INCIDENT STORAGE
+
+const INCIDENT_STORAGE_KEY = "logDetectiveIncidents";
+
+function loadIncidents() {
+  try {
+    const savedIncidents = localStorage.getItem(
+      INCIDENT_STORAGE_KEY
+    );
+
+    if (!savedIncidents) {
+      return [];
+    }
+
+    const parsedIncidents = JSON.parse(savedIncidents);
+
+    if (!Array.isArray(parsedIncidents)) {
+      return [];
+    }
+
+    return parsedIncidents.filter(
+      (incident) =>
+        incident &&
+        typeof incident === "object" &&
+        typeof incident.incidentKey === "string" &&
+        ["Open", "Investigating", "Resolved"].includes(
+          incident.status
+        )
+    );
+
+  } catch (error) {
+    console.error("Could not load saved incidents:", error);
+    return [];
+  }
+}
+
+let incidents = loadIncidents();
+
+function saveIncidents() {
+  try {
+    localStorage.setItem(
+      INCIDENT_STORAGE_KEY,
+      JSON.stringify(incidents)
+    );
+  } catch (error) {
+    console.error("Could not save incidents:", error);
+  }
+}
+
+function updateIncidentMetrics() {
+  document.getElementById("incident-total").textContent =
+    incidents.length;
+
+  document.getElementById("incident-open").textContent =
+    incidents.filter((incident) => incident.status === "Open").length;
+
+  document.getElementById("incident-investigating").textContent =
+    incidents.filter(
+      (incident) => incident.status === "Investigating"
+    ).length;
+
+  document.getElementById("incident-resolved").textContent =
+    incidents.filter(
+      (incident) => incident.status === "Resolved"
+    ).length;
+}
+
+function renderIncidents() {
+  const incidentList = document.getElementById("incident-list");
+
+  incidentList.replaceChildren();
+
+  const severityFilter =
+    document.getElementById("severity-filter").value;
+
+  const statusFilter =
+    document.getElementById("status-filter").value;
+
+  const filteredIncidents = incidents.filter((incident) => {
+    const severityMatches =
+      severityFilter === "all" ||
+      incident.level === severityFilter;
+
+    const statusMatches =
+      statusFilter === "all" ||
+      incident.status === statusFilter;
+
+    return severityMatches && statusMatches;
+  });
+
+  if (filteredIncidents.length === 0) {
+    const row = document.createElement("tr");
+    const cell = addText(
+      row,
+      "td",
+      "No matching incidents found."
+    );
+
+    cell.colSpan = 7;
+    cell.className = "muted";
+
+    incidentList.appendChild(row);
+    updateIncidentMetrics();
+    return;
+  }
+
+  for (const incident of filteredIncidents) {
+    const row = document.createElement("tr");
+
+    const values = [
+      incident.time,
+      incident.type,
+      incident.level,
+      `${incident.riskScore}/100`,
+      incident.user || "Multiple accounts",
+      incident.ip || "Multiple IPs"
+    ];
+
+    for (const value of values) {
+      addText(row, "td", value);
+    }
+
+    const statusCell = document.createElement("td");
+    const statusSelect = document.createElement("select");
+
+    for (const status of [
+      "Open",
+      "Investigating",
+      "Resolved"
+    ]) {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      statusSelect.appendChild(option);
+    }
+
+    statusSelect.value = incident.status;
+
+    statusSelect.addEventListener("change", () => {
+        incident.status = statusSelect.value;
+
+        saveIncidents();
+        updateIncidentMetrics();
+    });
+
+    statusCell.appendChild(statusSelect);
+    row.appendChild(statusCell);
+
+    incidentList.appendChild(row);
+  }
+
+  updateIncidentMetrics();
+}
+
+document
+  .getElementById("severity-filter")
+  .addEventListener("change", renderIncidents);
+
+document
+  .getElementById("status-filter")
+  .addEventListener("change", renderIncidents);
+  
+  function getIncidentKey(alert) {
+  return [
+    alert.type,
+    alert.time,
+    alert.user || "",
+    alert.ip || "",
+    alert.message
+  ].join("|");
+}
+// SOC DASHBOARD ANALYTICS
+
+function renderBarChart(containerId, entries, colorClass) {
+  const container = document.getElementById(containerId);
+  container.replaceChildren();
+
+  if (entries.length === 0) {
+    addText(container, "p", "No detection data available.").className =
+      "chart-empty";
+    return;
+  }
+
+  const maxCount = Math.max(...entries.map((entry) => entry.count), 1);
+
+  for (const entry of entries) {
+    const row = document.createElement("div");
+    row.className = "chart-row";
+
+    const label = document.createElement("div");
+    label.className = "chart-label";
+
+    addText(label, "span", entry.label);
+    addText(label, "strong", entry.count);
+
+    const track = document.createElement("div");
+    track.className = "chart-track";
+
+    const bar = document.createElement("div");
+    bar.className = `chart-bar ${colorClass}`;
+
+    bar.style.width = `${(entry.count / maxCount) * 100}%`;
+
+    track.appendChild(bar);
+    row.append(label, track);
+    container.appendChild(row);
+  }
+}
+
+function renderAnalytics(alerts) {
+  // 1. Severity distribution
+  const severityEntries = ["CRITICAL", "ALERT"].map((severity) => ({
+    label: severity,
+    count: alerts.filter((alert) => alert.level === severity).length
+  }));
+
+  renderBarChart("severity-chart", severityEntries, "critical");
+
+  // 2. Attack type breakdown
+  const attackCounts = {};
+
+  for (const alert of alerts) {
+    attackCounts[alert.type] = (attackCounts[alert.type] || 0) + 1;
+  }
+
+  const attackEntries = Object.entries(attackCounts)
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count);
+
+  renderBarChart("attack-chart", attackEntries, "attack");
+
+  // 3. Incident activity by time
+  const timeCounts = {};
+
+  for (const alert of alerts) {
+    timeCounts[alert.time] = (timeCounts[alert.time] || 0) + 1;
+  }
+
+  const timelineEntries = Object.entries(timeCounts)
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  renderBarChart("timeline-chart", timelineEntries, "other");
+}
+
+    function render(lines, filename) {
+
+      const result = analyze(lines);
+      renderAnalytics(result.alerts);
+
+        for (const alert of result.alerts) {
+        const incidentKey = getIncidentKey(alert);
+
+        const alreadyExists = incidents.some(
+            (incident) => incident.incidentKey === incidentKey
+        );
+
+            if (!alreadyExists) {
+            incidents.push({
+                ...alert,
+                incidentKey,
+                status: "Open"
+            });
+
+            saveIncidents();
+            }
+        }
+
+        renderIncidents();
+
+      document.getElementById("total").textContent =
+        result.stats.totalLines;
+
+      document.getElementById("alerts").textContent =
+        result.stats.alerts;
+
+      document.getElementById("critical").textContent =
+        result.stats.critical;
+
+      document.getElementById("invalid").textContent =
+        result.stats.invalidLines;
+
+      const output = document.getElementById("out");
+
+      output.replaceChildren();
+
+      investigationContent.replaceChildren();
+
+      addText(
+        investigationContent,
+        "p",
+        "Select an alert from the results table to investigate it."
+      );
+
+      if (!result.alerts.length) {
+
+        const row = output.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 9;
+
+        cell.textContent =
+          "No suspicious authentication activity detected.";
+      }
+
+      result.alerts.forEach((alert, index) => {
+
+        const row = output.insertRow();
+
+        row.className = alert.level;
+        row.dataset.alertIndex = index;
+        row.tabIndex = 0;
+        row.setAttribute("aria-label", `Investigate ${alert.type} alert`);
+
+        const values = [
+          alert.level,
+          alert.riskLevel,
+          `${alert.riskScore}/100`,
+          alert.time,
+          alert.type,
+          alert.user || "Multiple accounts",
+          alert.ip || "Multiple IPs",
+          alert.ip
+            ? (isPrivateIPv4(alert.ip) ? "Private" : "Public")
+            : "Multiple",
+          `${alert.message} | ${(alert.riskFactors || []).join("; ")}`
+        ];
+
+        for (const value of values) {
+          row.insertCell().textContent = value;
+        }
+
+        function selectAlert() {
+
+          for (const existingRow of output.querySelectorAll("tr")) {
+            existingRow.classList.remove("selected");
+          }
+
+          row.classList.add("selected");
+
+          showInvestigation(alert);
+        }
+
+        row.addEventListener("click", selectAlert);
+
+        row.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectAlert();
+          }
+        });
+
+      });
+
+      // DISPLAY MALFORMED ENTRIES
+
+      const errors = document.getElementById("errors");
+
+      errors.replaceChildren();
+
+      if (!result.invalidLines.length) {
+
+        addText(errors, "li", "None");
+
+      } else {
+
+        for (const error of result.invalidLines) {
+
+          addText(
+            errors,
+            "li",
+            `Line ${error.lineNumber}: ${error.reason}`
+          );
+
+        }
+
+      }
+
+      status.textContent = `Analysis complete: ${filename}`;
+      status.className = "muted";
+    }
+
+    // FILE UPLOAD
+
+    fileInput.addEventListener("change", async (event) => {
+
+      const file = event.target.files && event.target.files[0];
+
+      if (!file) return;
+
+      try {
+
+        const text = await file.text();
+
+        render(text.split(/\r?\n/), file.name);
+
+      } catch (error) {
+
+        console.error("Dashboard error:", error);
+
+        status.textContent =
+          "Could not process this file. Check the browser console.";
+
+        status.className = "warning";
+
+      }
+
+    });
+
+    // BUILT-IN SAMPLE LOGS
+
+    document.getElementById("sample").addEventListener("click", () => {
+
+      const sampleLogs = [
+        "09:00 203.0.113.10 LOGIN_FAIL alice USER_NOT_FOUND",
+        "09:01 203.0.113.10 LOGIN_FAIL bob USER_NOT_FOUND",
+        "09:02 203.0.113.10 LOGIN_FAIL charlie USER_NOT_FOUND",
+        "09:03 203.0.113.20 LOGIN_FAIL admin INVALID_PASSWORD",
+        "09:04 203.0.113.20 LOGIN_FAIL admin INVALID_PASSWORD",
+        "09:05 203.0.113.20 LOGIN_FAIL admin INVALID_PASSWORD",
+        "09:06 203.0.113.20 LOGIN_OK admin"
+      ];
+
+      render(sampleLogs, "built-in sample logs");
+
+    });
+
+  </script>
+
+</body>
+</html>
