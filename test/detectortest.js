@@ -151,7 +151,7 @@ test("detects attacks against privileged accounts", () => {
     result.alerts.some(
       (alert) =>
         alert.type === "privileged-account-attack" &&
-        alert.level === "CRITICAL"
+        alert.level === "ALERT"
     )
   );
 });

@@ -196,7 +196,7 @@ function analyze(lines, options = {}) {
       ) {
         addAlert(
           {
-            level: "CRITICAL",
+            level: "ALERT",
             type: "privileged-account-attack",
             time: record.time,
             ip: record.ip,
