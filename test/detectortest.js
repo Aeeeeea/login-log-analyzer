@@ -527,3 +527,49 @@ test("reads Linux SSH log lines", () => {
   assert.equal(result.invalidLines.length, 0);
   assert.ok(result.alerts.some((a) => a.type === "brute-force"));
 });
+test("parses a dated authentication log record", () => {
+  const result = parseLogLine(
+    "2026-12-27T23:58 203.0.113.10 LOGIN_FAIL alex"
+  );
+
+  assert.equal(result.error, undefined);
+  assert.equal(result.record.time, "23:58");
+  assert.equal(result.record.date, "2026-12-27");
+  assert.equal(result.record.event, "LOGIN_FAIL");
+});
+
+test("rejects an invalid calendar date", () => {
+  const result = parseLogLine(
+    "2026-02-30T09:00 203.0.113.10 LOGIN_FAIL alex"
+  );
+
+  assert.ok(result.error);
+});
+
+test("rejects an invalid dated timestamp", () => {
+  const result = parseLogLine(
+    "2026-12-27T25:00 203.0.113.10 LOGIN_FAIL alex"
+  );
+
+  assert.ok(result.error);
+});
+test("rejects mixed dated and undated records", () => {
+  const result = analyze([
+    "2026-12-27T23:58 203.0.113.10 LOGIN_FAIL alex",
+    "00:02 203.0.113.10 LOGIN_FAIL alex",
+  ]);
+
+  assert.equal(result.invalidLines.length, 1);
+  assert.equal(result.alerts.length, 0);
+});
+test("detects brute force across midnight in dated logs", () => {
+  const result = analyze([
+    "2026-12-27T23:58 203.0.113.10 LOGIN_FAIL alex",
+    "2026-12-28T00:00 203.0.113.10 LOGIN_FAIL alex",
+    "2026-12-28T00:02 203.0.113.10 LOGIN_FAIL alex",
+  ]);
+
+  assert.ok(
+    result.alerts.some((alert) => alert.type === "brute-force")
+  );
+});

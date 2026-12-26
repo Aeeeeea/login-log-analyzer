@@ -32,24 +32,74 @@ function fromSshLine(line) {
 function parseLogLine(line, lineNumber = 0) {
   const raw = String(line ?? "").trim();
   const trimmed = fromSshLine(raw) || raw;
+
   if (!trimmed) return { ignored: true };
 
-  const match = trimmed.match(/^(\d{2}):(\d{2})\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(LOGIN_OK|LOGIN_FAIL)\s+([A-Za-z0-9._@-]+)(?:\s+(USER_NOT_FOUND|INVALID_PASSWORD))?$/);
+  const match = trimmed.match(
+    /^(?:(\d{4}-\d{2}-\d{2})T)?(\d{2}):(\d{2})\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(LOGIN_OK|LOGIN_FAIL)\s+([A-Za-z0-9._@-]+)(?:\s+(USER_NOT_FOUND|INVALID_PASSWORD))?$/
+  );
+
   if (!match) {
-    return { error: { lineNumber, line: trimmed, reason: "Invalid log format" } };
+    return {
+      error: {
+        lineNumber,
+        line: trimmed,
+        reason: "Invalid log format",
+      },
+    };
   }
 
-  const [, hourText, minuteText, ip, event, user, reason] = match;
+  const [, date, hourText, minuteText, ip, event, user, reason] = match;
+
   const hour = Number(hourText);
   const minute = Number(minuteText);
   const octets = ip.split(".").map(Number);
 
-  if (hour > 23 || minute > 59 || octets.some((part) => part > 255)) {
-    return { error: { lineNumber, line: trimmed, reason: "Invalid time or IPv4 address" } };
+  if (
+    hour > 23 ||
+    minute > 59 ||
+    octets.some((part) => part > 255)
+  ) {
+    return {
+      error: {
+        lineNumber,
+        line: trimmed,
+        reason: "Invalid time or IPv4 address",
+      },
+    };
+  }
+
+  let timestamp = null;
+
+  if (date) {
+    const [year, month, day] = date.split("-").map(Number);
+
+    const dateObject = new Date(
+      Date.UTC(year, month - 1, day, hour, minute)
+    );
+
+    const validDate =
+      dateObject.getUTCFullYear() === year &&
+      dateObject.getUTCMonth() === month - 1 &&
+      dateObject.getUTCDate() === day;
+
+    if (!validDate) {
+      return {
+        error: {
+          lineNumber,
+          line: trimmed,
+          reason: "Invalid calendar date",
+        },
+      };
+    }
+
+    timestamp = dateObject.getTime();
   }
 
   return {
     record: {
+      date: date || null,
+      timestamp,
       reason: reason || null,
       time: `${hourText}:${minuteText}`,
       minutes: hour * 60 + minute,
@@ -103,7 +153,45 @@ function analyze(lines, options = {}) {
     records.push(parsed.record);
   });
 
-  records.sort((a, b) => a.minutes - b.minutes);
+    const hasDatedRecords = records.some(
+    (record) => record.timestamp !== null
+  );
+
+  const hasUndatedRecords = records.some(
+    (record) => record.timestamp === null
+  );
+
+  if (hasDatedRecords && hasUndatedRecords) {
+    invalidLines.push({
+      lineNumber: null,
+      line: null,
+      reason: "Cannot mix dated and undated log records",
+    });
+
+    return {
+      alerts: [],
+      invalidLines,
+      stats: {
+        totalLines: lines.length,
+        analyzed: records.length,
+        alerts: 0,
+        invalid: invalidLines.length,
+      },
+    };
+  }
+
+  records.sort((a, b) => {
+    if (hasDatedRecords) {
+      return a.timestamp - b.timestamp;
+    }
+
+    return a.minutes - b.minutes;
+  });
+records.forEach((record) => {
+  record.timeline = hasDatedRecords
+    ? record.timestamp / 60000
+    : record.minutes;
+});
 
   records.forEach((record) => {
 
@@ -114,12 +202,12 @@ function analyze(lines, options = {}) {
         const attempts = (unknownUsersByIp.get(record.ip) || [])
           .filter(
             (attempt) =>
-              record.minutes >= attempt.time &&
-              record.minutes - attempt.time <= config.windowMinutes
+              record.timeline >= attempt.time &&
+              record.timeline - attempt.time <= config.windowMinutes
           );
 
         attempts.push({
-          time: record.minutes,
+          time: record.timeline,
           user: record.user,
         });
 
@@ -148,12 +236,12 @@ function analyze(lines, options = {}) {
       const targetAttempts = (failuresByTargetAccount.get(record.user) || [])
         .filter(
           (attempt) =>
-            record.minutes >= attempt.time &&
-            record.minutes - attempt.time <= config.windowMinutes
+            record.timeline >= attempt.time &&
+            record.timeline - attempt.time <= config.windowMinutes
         );
 
       targetAttempts.push({
-        time: record.minutes,
+        time: record.timeline,
         ip: record.ip,
       });
 
@@ -179,12 +267,12 @@ function analyze(lines, options = {}) {
         );
       }
       const accountAttempts = (failuresByAccount.get(accountKey) || [])
-        .filter((attempt) => record.minutes >= attempt && record.minutes - attempt <= config.windowMinutes);
-      accountAttempts.push(record.minutes);
+        .filter((attempt) => record.timeline >= attempt && record.timeline - attempt <= config.windowMinutes);
+      accountAttempts.push(record.timeline);
       failuresByAccount.set(accountKey, accountAttempts);
             const slow = (slowFailures.get(accountKey) || [])
-        .filter((time) => record.minutes - time <= config.slowWindowMinutes);
-      slow.push(record.minutes);
+        .filter((time) => record.timeline - time <= config.slowWindowMinutes);
+      slow.push(record.timeline);
       slowFailures.set(accountKey, slow);
 
       if (slow.length === config.slowThreshold &&
@@ -239,12 +327,12 @@ function analyze(lines, options = {}) {
         const ipAttempts = (failuresByIp.get(record.ip) || [])
           .filter(
             (attempt) =>
-              record.minutes >= attempt.time &&
-              record.minutes - attempt.time <= config.windowMinutes
+              record.timeline >= attempt.time &&
+              record.timeline - attempt.time <= config.windowMinutes
           );
 
         ipAttempts.push({
-          time: record.minutes,
+          time: record.timeline,
           user: record.user,
         });
 
@@ -308,7 +396,7 @@ function analyze(lines, options = {}) {
         );
       }
       const recentFailures = (failuresByAccount.get(accountKey) || [])
-        .filter((attempt) => record.minutes >= attempt && record.minutes - attempt <= config.windowMinutes);
+        .filter((attempt) => record.timeline >= attempt && record.timeline - attempt <= config.windowMinutes);
 
       if (recentFailures.length >= config.bruteForceThreshold) {
         addAlert({

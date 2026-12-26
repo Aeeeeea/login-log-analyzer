@@ -13,6 +13,10 @@ Or open `index.html` in a browser.
 EVENT: LOGIN_OK or LOGIN_FAIL
 REASON (optional): USER_NOT_FOUND or INVALID_PASSWORD
 
+## Supported formats
+- Simple format: `HH:MM IP EVENT USER`
+- Linux SSH password and public key login lines (tested with sample data)
+
 ## Detection rules
 | Rule | Condition | Level |
 |---|---|---|

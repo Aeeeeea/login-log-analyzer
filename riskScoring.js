@@ -11,6 +11,10 @@ const RISK_RULES = {
     score: 20,
     reason: "An attacker probed multiple nonexistent usernames.",
   },
+  "low-and-slow": {
+    score: 25,
+    reason: "Failed logins were spread out over a long period.",
+  },
   "brute-force": {
     score: 25,
     reason: "Repeated failed login attempts targeted one account.",
