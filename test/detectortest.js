@@ -503,3 +503,8 @@ test("rejects HTML injection in usernames", () => {
   assert.equal(result.invalidLines.length, 1);
   assert.equal(result.alerts.length, 0);
 });
+test("alerts again for a later, separate attack", () => {
+  const fail = (t) => `${t} 203.0.113.10 LOGIN_FAIL alex`;
+  const result = analyze(["09:00", "09:01", "09:02", "15:00", "15:01", "15:02"].map(fail));
+  assert.equal(result.alerts.filter((a) => a.type === "brute-force").length, 2);
+});

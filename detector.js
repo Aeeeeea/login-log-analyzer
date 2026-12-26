@@ -72,8 +72,11 @@ function analyze(lines, options = {}) {
   const lastAlert = new Map();
   const unknownUsersByIp = new Map();
   const addAlert = (alert, dedupeKey) => {
-    if (lastAlert.has(dedupeKey)) return;
-    lastAlert.set(dedupeKey, alert.time);
+    const [hour, minute] = alert.time.split(":").map(Number);
+    const now = hour * 60 + minute;
+    const last = lastAlert.get(dedupeKey);
+    if (last !== undefined && now - last <= config.windowMinutes) return;
+    lastAlert.set(dedupeKey, now);
     alerts.push(alert);
   };
 
