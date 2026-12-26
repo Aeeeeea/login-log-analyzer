@@ -80,6 +80,7 @@ function analyze(lines, options = {}) {
     alerts.push(alert);
   };
 
+  const records = [];
   lines.forEach((line, index) => {
     const parsed = parseLogLine(line, index + 1);
     if (parsed.ignored) return;
@@ -87,8 +88,13 @@ function analyze(lines, options = {}) {
       invalidLines.push(parsed.error);
       return;
     }
+    records.push(parsed.record);
+  });
 
-    const record = parsed.record;
+  records.sort((a, b) => a.minutes - b.minutes);
+
+  records.forEach((record) => {
+
     const accountKey = `${record.ip}|${record.user}`;
 
     if (record.event === "LOGIN_FAIL") {
